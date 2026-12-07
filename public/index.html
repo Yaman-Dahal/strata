@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STRATA — Codebase Topology &amp; Blast-Radius Studio</title>
+  <link rel="stylesheet" href="/styles/strata.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Command Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-mobile-nav" class="icon-btn mobile-only" type="button" title="Toggle Navigation" aria-label="Toggle Navigation"></button>
+        <div class="brand">
+          <div class="brand-mark" id="brand-logo"></div>
+          <div class="brand-text">
+            <span class="brand-name">STRATA</span>
+            <span class="brand-tag">TOPOLOGY // SAST</span>
+          </div>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <div class="selector-group">
+          <label class="sr-only" for="workspace-select">Workspace</label>
+          <select id="workspace-select" class="select-pill" title="Active Workspace"></select>
+
+          <label class="sr-only" for="snapshot-select">Snapshot</label>
+          <select id="snapshot-select" class="select-pill select-mono" title="Active Snapshot"></select>
+        </div>
+
+        <div id="health-pill" class="health-pill" title="Architectural Health Score">
+          <span class="health-dot"></span>
+          <span class="health-label">HEALTH</span>
+          <strong id="health-value">--</strong>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-command-palette" class="cmd-trigger" type="button" title="Open Command Palette (Ctrl+K)">
+          <span class="cmd-trigger-icon" id="cmd-search-icon"></span>
+          <span>Jump to module, symbol, or action...</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+
+        <button id="btn-rescan" class="btn btn-ghost" type="button" title="Capture a new snapshot of this workspace"></button>
+        <button id="btn-open-scan" class="btn btn-primary" type="button"></button>
+
+        <div class="dropdown">
+          <button id="btn-export-menu" class="btn btn-ghost" type="button" aria-haspopup="true" aria-expanded="false"></button>
+          <div id="export-dropdown" class="dropdown-menu hidden" role="menu">
+            <button class="dropdown-item" type="button" data-export="md">Export Architecture Dossier (.md)</button>
+            <button class="dropdown-item" type="button" data-export="json">Export Snapshot Bundle (.json)</button>
+            <button class="dropdown-item" type="button" data-export="svg">Export Topology Diagram (.svg)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Scan Telemetry Banner -->
+    <div id="scan-banner" class="scan-banner hidden" role="status" aria-live="polite">
+      <div class="scan-pulse"></div>
+      <span id="scan-banner-text">Scanning workspace...</span>
+      <div class="scan-progress-track">
+        <div id="scan-progress-fill" class="scan-progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Main 3-Column Studio Body -->
+    <div class="studio-body">
+      <!-- Left Navigation Rail -->
+      <aside id="left-rail" class="left-rail">
+        <div class="rail-section">
+          <div class="rail-heading">WORKBENCH</div>
+          <nav class="rail-nav" aria-label="Primary Views">
+            <button class="nav-item active" type="button" data-view="topology">
+              <span class="nav-icon" data-icon="topology"></span>
+              <span>Topology Graph</span>
+            </button>
+            <button class="nav-item" type="button" data-view="treemap">
+              <span class="nav-icon" data-icon="treemap"></span>
+              <span>Hotspot Treemap</span>
+            </button>
+            <button class="nav-item" type="button" data-view="matrix">
+              <span class="nav-icon" data-icon="matrix"></span>
+              <span>Dependency Matrix</span>
+            </button>
+            <button class="nav-item" type="button" data-view="security">
+              <span class="nav-icon" data-icon="shield"></span>
+              <span>Security Triage</span>
+              <span id="nav-badge-security" class="nav-badge">0</span>
+            </button>
+            <button class="nav-item" type="button" data-view="diff">
+              <span class="nav-icon" data-icon="diff"></span>
+              <span>Snapshot Drift</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="rail-section">
+          <div class="rail-heading">TELEMETRY</div>
+          <div class="kpi-mini-grid">
+            <div class="kpi-mini">
+              <span class="kpi-mini-label">MODULES</span>
+              <strong id="kpi-modules">--</strong>
+            </div>
+            <div class="kpi-mini">
+              <span class="kpi-mini-label">EDGES</span>
+              <strong id="kpi-edges">--</strong>
+            </div>
+            <div class="kpi-mini">
+              <span class="kpi-mini-label">TOTAL LOC</span>
+              <strong id="kpi-loc">--</strong>
+            </div>
+            <div class="kpi-mini">
+              <span class="kpi-mini-label">AVG COMPLEX</span>
+              <strong id="kpi-complexity">--</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-section rail-scroll">
+          <div class="rail-heading-row">
+            <span class="rail-heading">CIRCULAR CLUSTERS</span>
+            <span id="cycle-count-pill" class="count-pill">0</span>
+          </div>
+          <div id="cycle-list" class="cycle-list"></div>
+
+          <div class="rail-heading-row mt-16">
+            <span class="rail-heading">WORKSPACES</span>
+            <span id="workspace-count-pill" class="count-pill">0</span>
+          </div>
+          <div id="workspace-list" class="workspace-list"></div>
+        </div>
+      </aside>
+
+      <!-- Center Interactive Stage -->
+      <main class="stage">
+        <!-- View 1: Topology Canvas -->
+        <section id="view-topology" class="view-panel active">
+          <div class="canvas-hud-top">
+            <div class="hud-group">
+              <button class="hud-btn active" type="button" data-layout="force">Force Physics</button>
+              <button class="hud-btn" type="button" data-layout="layered">Layered</button>
+              <button class="hud-btn" type="button" data-layout="radial">Radial Gravity</button>
+            </div>
+            <div class="hud-group">
+              <button class="hud-btn active" type="button" data-filter="all">All Nodes</button>
+              <button class="hud-btn" type="button" data-filter="cycles">Cycles Only</button>
+              <button class="hud-btn" type="button" data-filter="risky">High Risk</button>
+            </div>
+            <div class="hud-group">
+              <button id="btn-blast-toggle" class="hud-btn hud-btn-accent" type="button" title="Click any module to simulate cascading failure">
+                Blast Radius Mode
+              </button>
+              <button id="btn-freeze-physics" class="hud-btn" type="button">Pause</button>
+              <button id="btn-fit-graph" class="hud-btn" type="button">Fit</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="topology-canvas"></canvas>
+            <div id="canvas-tooltip" class="canvas-tooltip hidden"></div>
+
+            <div id="blast-banner" class="blast-banner hidden">
+              <div class="blast-banner-head">
+                <span class="blast-dot"></span>
+                <strong>BLAST RADIUS SIMULATION</strong>
+                <button id="btn-clear-blast" class="blast-clear" type="button">Clear</button>
+              </div>
+              <div id="blast-summary" class="blast-summary"></div>
+            </div>
+
+            <div class="canvas-legend">
+              <span><i class="legend-dot dot-core"></i> High Gravity</span>
+              <span><i class="legend-dot dot-cycle"></i> Circular SCC</span>
+              <span><i class="legend-dot dot-finding"></i> SAST Alert</span>
+              <span><i class="legend-dot dot-blast"></i> Blast Wave</span>
+            </div>
+
+            <div class="zoom-controls">
+              <button id="btn-zoom-in" class="zoom-btn" type="button" title="Zoom In">+</button>
+              <button id="btn-zoom-out" class="zoom-btn" type="button" title="Zoom Out">&minus;</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: Hotspot Treemap -->
+        <section id="view-treemap" class="view-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Hotspot Treemap</h2>
+              <p>Proportional surface area by LOC; intensity scaled by cyclomatic complexity and SAST severity.</p>
+            </div>
+            <div class="hud-group">
+              <button class="hud-btn active" type="button" data-treemap-size="loc">Size: LOC</button>
+              <button class="hud-btn" type="button" data-treemap-size="complexity">Size: Complexity</button>
+              <button class="hud-btn" type="button" data-treemap-size="gravity">Size: Gravity</button>
+            </div>
+          </div>
+          <div id="treemap-container" class="treemap-container"></div>
+        </section>
+
+        <!-- View 3: Dependency Structure Matrix -->
+        <section id="view-matrix" class="view-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Dependency Structure Matrix (DSM)</h2>
+              <p>Rows import Columns. Highlighted crimson cells indicate mutual or cyclic dependencies.</p>
+            </div>
+            <div id="matrix-stats" class="matrix-stats"></div>
+          </div>
+          <div id="matrix-container" class="matrix-container"></div>
+        </section>
+
+        <!-- View 4: Security Triage -->
+        <section id="view-security" class="view-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Static Security &amp; Secret Triage</h2>
+              <p>Deterministic SAST sink rules and Shannon-entropy credential analysis persisted across snapshots.</p>
+            </div>
+            <div class="filter-bar">
+              <select id="filter-severity" class="select-pill">
+                <option value="all">All Severities</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <select id="filter-status" class="select-pill">
+                <option value="all">All Statuses</option>
+                <option value="open">Open</option>
+                <option value="acknowledged">Acknowledged</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </div>
+          </div>
+          <div id="security-list" class="security-list"></div>
+        </section>
+
+        <!-- View 5: Snapshot Drift Diff -->
+        <section id="view-diff" class="view-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Snapshot Architectural Drift</h2>
+              <p>Compare historical snapshots stored in SQLite to track complexity creep, new edges, and remediations.</p>
+            </div>
+            <div class="diff-selectors">
+              <select id="diff-base" class="select-pill select-mono"></select>
+              <span class="diff-arrow">&rarr;</span>
+              <select id="diff-target" class="select-pill select-mono"></select>
+              <button id="btn-run-diff" class="btn btn-primary" type="button">Compare</button>
+            </div>
+          </div>
+          <div id="diff-container" class="diff-container"></div>
+        </section>
+      </main>
+
+      <!-- Right Module Inspector -->
+      <aside id="inspector" class="inspector">
+        <div id="inspector-empty" class="inspector-empty">
+          <div class="empty-orb"></div>
+          <h3>Select a Module</h3>
+          <p>Click any node in the Topology, Treemap, or Matrix to inspect complexity metrics, blast radius, live source lines, and architectural notes.</p>
+        </div>
+
+        <div id="inspector-content" class="inspector-content hidden">
+          <div class="inspector-header">
+            <div class="inspector-title-row">
+              <span id="insp-lang-badge" class="lang-badge">JS</span>
+              <span id="insp-cycle-badge" class="cycle-badge hidden">IN CYCLE</span>
+            </div>
+            <h3 id="insp-name" class="insp-name">module.js</h3>
+            <div id="insp-path" class="insp-path">src/module.js</div>
+
+            <div class="insp-actions">
+              <button id="btn-insp-blast" class="btn btn-accent btn-sm" type="button">Simulate Blast Radius</button>
+              <button id="btn-insp-spotlight" class="btn btn-ghost btn-sm" type="button">Spotlight</button>
+            </div>
+          </div>
+
+          <div class="insp-metrics-grid">
+            <div class="metric-card">
+              <span>GRAVITY</span>
+              <strong id="insp-gravity">0</strong>
+            </div>
+            <div class="metric-card">
+              <span>COMPLEXITY</span>
+              <strong id="insp-complexity">0</strong>
+            </div>
+            <div class="metric-card">
+              <span>Ca / Ce</span>
+              <strong id="insp-coupling">0 / 0</strong>
+            </div>
+            <div class="metric-card">
+              <span>INSTABILITY</span>
+              <strong id="insp-instability">0.00</strong>
+            </div>
+            <div class="metric-card">
+              <span>LOC / SLOC</span>
+              <strong id="insp-loc">0 / 0</strong>
+            </div>
+            <div class="metric-card">
+              <span>NESTING</span>
+              <strong id="insp-nesting">0</strong>
+            </div>
+          </div>
+
+          <div class="insp-tabs" role="tablist">
+            <button class="insp-tab active" type="button" data-insp-tab="overview">Overview</button>
+            <button class="insp-tab" type="button" data-insp-tab="source">Source</button>
+            <button class="insp-tab" type="button" data-insp-tab="notes">Notes <span id="insp-notes-count" class="tab-count">0</span></button>
+          </div>
+
+          <div id="insp-tab-overview" class="insp-tab-body active"></div>
+          <div id="insp-tab-source" class="insp-tab-body"></div>
+          <div id="insp-tab-notes" class="insp-tab-body"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Scan Directory Modal -->
+  <div id="scan-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scan-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="scan-modal-title">Scan Local Repository</h2>
+        <button id="btn-close-scan" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="scan-form" class="modal-body">
+        <div class="field">
+          <label for="scan-root-input">Local Directory Path</label>
+          <input id="scan-root-input" name="rootPath" type="text" placeholder="e.g. C:\xampp\htdocs\phplab\strata" required />
+          <div class="quick-paths">
+            <span>Quick Fill:</span>
+            <button type="button" class="chip-btn" data-quick-path="self">Strata Self-Analysis</button>
+            <button type="button" class="chip-btn" data-quick-path="parent">Parent Workspace</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="scan-name-input">Workspace Name</label>
+            <input id="scan-name-input" name="name" type="text" placeholder="Optional display name" />
+          </div>
+          <div class="field">
+            <label for="scan-label-input">Snapshot Label</label>
+            <input id="scan-label-input" name="label" type="text" placeholder="e.g. Pre-refactor baseline" />
+          </div>
+        </div>
+
+        <div id="scan-error" class="form-error hidden"></div>
+
+        <div class="modal-footer">
+          <button id="btn-cancel-scan" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="btn-submit-scan" class="btn btn-primary" type="submit">Run Deep Scan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K) -->
+  <div id="cmd-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-card">
+      <div class="cmd-input-wrap">
+        <span id="cmd-modal-icon"></span>
+        <input id="cmd-input" type="text" placeholder="Search modules, symbols, findings, or commands..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

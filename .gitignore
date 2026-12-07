@@ -1,0 +1,17 @@
+# Dependencies & Runtime Data
+node_modules/
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Environment & Secrets
+.env
+.env.local
+
+# Logs & OS Artifacts
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

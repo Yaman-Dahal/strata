@@ -1,0 +1,26 @@
+{
+  "name": "strata-intelligence",
+  "version": "1.0.0",
+  "description": "Local codebase topology, blast-radius simulation, and static security intelligence studio powered by Node.js and SQLite.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "static-analysis",
+    "architecture",
+    "dependency-graph",
+    "blast-radius",
+    "sast",
+    "sqlite",
+    "developer-tools",
+    "visualization"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
