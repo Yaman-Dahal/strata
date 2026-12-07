@@ -24,6 +24,7 @@
     "node": ">=22.5.0"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1"
   }
 }
