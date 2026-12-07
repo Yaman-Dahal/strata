@@ -1,0 +1,4 @@
+# Strata has no framework and no compile/bundle step: the browser UI in
+# `public/` is hand-written ES modules and CSS served as-is.
+[build]
+  publish = "public"
