@@ -22,5 +22,8 @@
   "license": "MIT",
   "engines": {
     "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "@vercel/speed-insights": "^2.1.1"
   }
 }

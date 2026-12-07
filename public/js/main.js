@@ -6,6 +6,7 @@ import { renderSecurityList } from './security-view.js';
 import { renderDiffResult } from './diff-view.js';
 import { InspectorController } from './inspector.js';
 import { CommandPalette } from './command-palette.js';
+import { initSpeedInsights } from './speed-insights.js';
 
 const state = {
   workspaces: [],
@@ -634,6 +635,7 @@ async function bootstrap() {
   injectIcons();
   bindUiEvents();
   connectSse();
+  initSpeedInsights(); // Initialize Vercel Speed Insights
   try {
     await refreshWorkspaces();
     renderDiffResult(document.getElementById('diff-container'), null);
