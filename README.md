@@ -21,6 +21,7 @@
 
 > **Strata** — Zero-dependency local codebase topology engine, Tarjan SCC cycle detector, BFS blast-radius simulator, SAST & Shannon-entropy scanner, and SQLite architectural drift workbench.
 
+
 ---
 
 ## Why Strata?
